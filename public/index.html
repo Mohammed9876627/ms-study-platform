@@ -99,6 +99,12 @@ footer{text-align:center;color:var(--mut);font-size:.85rem}
 #ar{color:var(--bad);min-height:1.4em;margin:0}
 .gg{padding:10px 0;border-top:1px dashed var(--line)}
 .gg .chip{cursor:pointer}
+.btn[hidden]{display:none}
+.mb{border-top:1px dashed var(--line);padding:8px 0}
+.mb summary{list-style:none;cursor:pointer}
+.mb summary::-webkit-details-marker{display:none}
+.mb .bar{margin-top:4px}
+.mt{display:flex;gap:8px;padding:4px 0;align-items:flex-start}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -115,6 +121,7 @@ footer{text-align:center;color:var(--mut);font-size:.85rem}
 <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"/></symbol>
 <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 <symbol id="i-out" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l-5-5 5-5M5 12h11"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></symbol>
 </svg>
 
 <header>
@@ -139,14 +146,14 @@ footer{text-align:center;color:var(--mut);font-size:.85rem}
 
   <section id="exams">
     <h2 class="s"><svg class="i"><use href="#i-cal"/></svg>اختباراتي</h2>
-    <form id="fe"><input type="text" id="en" placeholder="اسم المادة" required maxlength="40"><input type="date" id="ed" required><select id="eh"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">صعب</option></select><button class="btn" type="submit"><svg class="i"><use href="#i-plus"/></svg>أضف اختبارًا</button></form>
+    <form id="fe"><input type="text" id="en" placeholder="اسم المادة" required maxlength="40"><input type="date" id="ed" required><select id="eh"><option value="1">سهل</option><option value="2" selected>متوسط</option><option value="3">صعب</option></select><button class="btn" type="submit" id="eb"><svg class="i"><use href="#i-plus"/></svg><span>أضف اختبارًا</span></button><button class="btn alt" type="button" id="ec" hidden>إلغاء</button></form>
     <ul id="exl"></ul>
   </section>
 
   <section id="tasks">
     <h2 class="s"><svg class="i"><use href="#i-ok"/></svg>مهام المذاكرة</h2>
     <div class="card split"><div class="rw"><svg class="ring" viewBox="0 0 100 100"><circle class="tr" cx="50" cy="50" r="42"/><circle id="rg" class="pg" cx="50" cy="50" r="42"/></svg><span id="pc">0%</span></div><div><b>نسبة إنجازك</b><div class="note">علّم المهمة عند إنهائها وشاهد الحلقة تمتلئ.</div></div></div>
-    <form id="ft"><input type="text" id="tn" placeholder="مهمة جديدة، مثل: مراجعة الفصل الأول" required maxlength="60"><button class="btn" type="submit"><svg class="i"><use href="#i-plus"/></svg>أضف</button></form>
+    <form id="ft"><input type="text" id="tn" placeholder="مهمة جديدة، مثل: مراجعة الفصل الأول" required maxlength="60"><select id="tsub"><option value="">بدون مادة</option></select><input type="date" id="tdue" title="موعد التسليم"><button class="btn" type="submit" id="tb"><svg class="i"><use href="#i-plus"/></svg><span>أضف</span></button><button class="btn alt" type="button" id="tc" hidden>إلغاء</button></form>
     <ul id="tkl"></ul>
   </section>
 
@@ -175,7 +182,7 @@ footer{text-align:center;color:var(--mut);font-size:.85rem}
       <div id="gapi" hidden>
         <form id="fg"><input type="text" id="gn" placeholder="اسم مجموعة جديدة" required maxlength="30"><button class="btn" type="submit"><svg class="i"><use href="#i-plus"/></svg>أنشئ مجموعة</button></form>
         <form id="fj"><input type="text" id="gc" placeholder="رمز دعوة من صديقك" required maxlength="8"><button class="btn alt" type="submit"><svg class="i"><use href="#i-users"/></svg>انضم</button></form>
-        <div id="gl"></div>
+        <p class="note">مهامك تظهر لأعضاء مجموعتك، والترتيب يتحدث تلقائيًا حسب نسبة الإنجاز. اضغط على اسم أي عضو لرؤية مهامه.</p><div id="gl"></div>
       </div>
     </div>
   </section>
@@ -207,8 +214,8 @@ const ico='<svg class="i"><use href="#i-trash"/></svg>';
 function toast(m){const t=$('#ts');t.textContent=m;t.classList.add('on');setTimeout(()=>t.classList.remove('on'),2200)}
 function boom(){const c=['#3D5AFE','#FFE066','#1FAE9B','#FF8FA3'];for(let i=0;i<36;i++){const s=document.createElement('i');s.className='cf';s.style.cssText=`left:${Math.random()*100}vw;background:${c[i%4]};--dx:${(Math.random()-.5)*160}px;animation-delay:${Math.random()*.3}s`;document.body.appendChild(s);setTimeout(()=>s.remove(),2300)}}
 
-function rEx(){const n=Date.now(),L=[...S.exams].sort((a,b)=>a.d-b.d);
-$('#exl').innerHTML=L.length?L.map(e=>{const k=Math.ceil((e.d-n)/D);return `<li class="row"><div class="ico h${e.h}"><svg class="i"><use href="#i-book"/></svg></div><div class="g"><b>${esc(e.n)}</b><small>${new Date(e.d).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})}، ${HN[e.h]}</small></div><span class="days">${k>0?k+' يوم':'انتهى'}</span><button class="x" data-del="${e.id}" aria-label="حذف">${ico}</button></li>`}).join(''):'<li class="empty">ما أضفت اختبارات بعد. أضف أول اختبار من النموذج أعلاه.</li>'}
+function rEx(){fillSubj();const n=Date.now(),L=[...S.exams].sort((a,b)=>a.d-b.d);
+$('#exl').innerHTML=L.length?L.map(e=>{const k=Math.ceil((e.d-n)/D);return `<li class="row"><div class="ico h${e.h}"><svg class="i"><use href="#i-book"/></svg></div><div class="g"><b>${esc(e.n)}</b><small>${new Date(e.d).toLocaleDateString('ar',{weekday:'long',day:'numeric',month:'long'})}، ${HN[e.h]}</small></div><span class="days">${k>0?k+' يوم':'انتهى'}</span><button class="x" data-ee="${e.id}" aria-label="تعديل"><svg class="i"><use href="#i-edit"/></svg></button><button class="x" data-del="${e.id}" aria-label="حذف">${ico}</button></li>`}).join(''):'<li class="empty">ما أضفت اختبارات بعد. أضف أول اختبار من النموذج أعلاه.</li>'}
 
 function tick(){const n=Date.now(),e=S.exams.filter(x=>x.d>n).sort((a,b)=>a.d-b.d)[0];
 if(!e){$('#hn').textContent='لا اختبارات قادمة';['d','h','m','s'].forEach(k=>$('#c'+k).textContent='00');return}
@@ -216,22 +223,23 @@ $('#hn').textContent=e.n;const t=e.d-n,v={d:t/D|0,h:t%D/36e5|0,m:t%36e5/6e4|0,s:
 for(const k in v){const el=$('#c'+k),s=String(v[k]).padStart(2,'0');if(el.textContent!==s){el.textContent=s;if(k=='s'){el.parentNode.classList.remove('b');void el.offsetWidth;el.parentNode.classList.add('b')}}}}
 
 function rTk(){const L=S.tasks;
-$('#tkl').innerHTML=L.length?L.map(t=>`<li class="row ${t.x?'done':''}"><button class="ck" data-ck="${t.id}" aria-label="تمت"><svg class="i"><use href="#i-check"/></svg></button><span class="g">${esc(t.t)}</span><button class="x" data-dt="${t.id}" aria-label="حذف">${ico}</button></li>`).join(''):'<li class="empty">قائمتك فارغة. أضف مهمة وابدأ.</li>';
+$('#tkl').innerHTML=L.length?L.map(t=>`<li class="row ${t.x?'done':''}"><button class="ck" data-ck="${t.id}" aria-label="تمت"><svg class="i"><use href="#i-check"/></svg></button><span class="g">${esc(t.t)}${tmeta(t)}</span><button class="x" data-te="${t.id}" aria-label="تعديل"><svg class="i"><use href="#i-edit"/></svg></button><button class="x" data-dt="${t.id}" aria-label="حذف">${ico}</button></li>`).join(''):'<li class="empty">قائمتك فارغة. أضف مهمة وابدأ.</li>';
 const p=L.length?Math.round(L.filter(t=>t.x).length/L.length*100):0;
 ring('#rg',p);$('#pc').textContent=p+'%';$('#me').style.width=p+'%';$('#mep').textContent=p+'%';return p}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 try{
 if(d.code){await navigator.clipboard.writeText(d.code);toast('تم نسخ الرمز');return}
+if(d.ee){startEx(d.ee);return}if(d.te){startTk(d.te);return}
 if(d.del){if(API)await api('DELETE','/exams/'+d.del);S.exams=S.exams.filter(x=>x.id!=d.del);save();rEx();tick()}
 if(d.dt){if(API)await api('DELETE','/tasks/'+d.dt);S.tasks=S.tasks.filter(x=>x.id!=d.dt);save();rTk();if(API)rGr().catch(()=>{})}
 if(d.ck){const t=S.tasks.find(x=>x.id==d.ck);if(API)await api('PATCH','/tasks/'+d.ck+'/toggle');t.x=t.x?0:1;save();const p=rTk();if(t.x&&p==100){boom();toast('أنجزت كل المهام!')}if(API)rGr().catch(()=>{})}
 }catch(x){toast(x.message||'تعذر تنفيذ الطلب')}});
 
-$('#fe').onsubmit=async e=>{e.preventDefault();const x={n:$('#en').value.trim(),d:new Date($('#ed').value+'T09:00').getTime(),h:+$('#eh').value};
-try{if(API){await api('POST','/exams',{name:x.n,date:x.d,difficulty:x.h});await pull()}else{S.exams.push({id:Date.now(),...x});save();rEx();tick()}e.target.reset();$('#eh').value=2;toast('تمت إضافة الاختبار')}catch(err){toast(err.message)}};
-$('#ft').onsubmit=async e=>{e.preventDefault();const t=$('#tn').value.trim();
-try{if(API){await api('POST','/tasks',{title:t});await pull()}else{S.tasks.push({id:Date.now(),t,x:0});save();rTk()}e.target.reset()}catch(err){toast(err.message)}};
+$('#fe').onsubmit=async e=>{e.preventDefault();const x={n:$('#en').value.trim(),d:new Date($('#ed').value+'T09:00').getTime(),h:+$('#eh').value},id=EE;
+try{if(API){const b={name:x.n,date:x.d,difficulty:x.h};id?await api('PUT','/exams/'+id,b):await api('POST','/exams',b);await pull()}else{if(id)Object.assign(S.exams.find(z=>z.id==id),x);else S.exams.push({id:Date.now(),...x});save();rEx();tick()}resetEx();toast(id?'تم حفظ التعديل':'تمت إضافة الاختبار')}catch(err){toast(err.message)}};
+$('#ft').onsubmit=async e=>{e.preventDefault();const t={t:$('#tn').value.trim(),s:$('#tsub').value,u:$('#tdue').value?new Date($('#tdue').value+'T23:59').getTime():null},id=ET;
+try{if(API){const b={title:t.t,subject:t.s,due:t.u};id?await api('PUT','/tasks/'+id,b):await api('POST','/tasks',b);await pull()}else{if(id)Object.assign(S.tasks.find(z=>z.id==id),t);else S.tasks.push({id:Date.now(),x:0,...t});save();rTk()}resetTk()}catch(err){toast(err.message)}};
 
 let mode=1500,left=mode,iv=null;
 function pv(){$('#pt').textContent=String(left/60|0).padStart(2,'0')+':'+String(left%60).padStart(2,'0');ring('#pr',(1-left/mode)*100)}
@@ -251,15 +259,24 @@ $('#plo').innerHTML=h};
 $('#inv').onclick=async()=>{try{await navigator.clipboard.writeText(location.href.split('#')[0]);toast('تم نسخ الرابط')}catch(e){toast('انسخ الرابط من شريط العنوان')}};
 $('#th').onclick=()=>{const r=document.documentElement,dk=r.dataset.theme?r.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;r.dataset.theme=dk?'light':'dark';try{localStorage.setItem('th',r.dataset.theme)}catch(e){}};
 
+let EE=null,ET=null;
+const ymd=ms=>{const d=new Date(ms),p=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`};
+const tmeta=t=>{const p=[];if(t.s)p.push(esc(t.s));if(t.u){const k=Math.ceil((t.u-Date.now())/D);p.push(new Date(t.u).toLocaleDateString('ar',{day:'numeric',month:'short'})+(t.x?'':k<0?' (متأخرة)':k==0?' (اليوم)':''))}return p.length?`<small>${p.join('، ')}</small>`:''};
+function fillSubj(){const el=$('#tsub'),cur=el.value,names=[...new Set(S.exams.map(e=>e.n))];el.innerHTML='<option value="">بدون مادة</option>'+names.map(n=>`<option>${esc(n)}</option>`).join('');el.value=cur}
+function startEx(id){const e=S.exams.find(x=>x.id==id);if(!e)return;EE=e.id;$('#en').value=e.n;$('#ed').value=ymd(e.d);$('#eh').value=e.h;$('#eb span').textContent='احفظ التعديل';$('#ec').hidden=false;$('#fe').scrollIntoView({behavior:'smooth',block:'center'})}
+function resetEx(){EE=null;$('#fe').reset();$('#eh').value=2;$('#eb span').textContent='أضف اختبارًا';$('#ec').hidden=true}
+function startTk(id){const t=S.tasks.find(x=>x.id==id);if(!t)return;ET=t.id;const el=$('#tsub');if(t.s&&![...el.options].some(o=>o.value===t.s))el.add(new Option(t.s,t.s));$('#tn').value=t.t;el.value=t.s||'';$('#tdue').value=t.u?ymd(t.u):'';$('#tb span').textContent='احفظ';$('#tc').hidden=false;$('#ft').scrollIntoView({behavior:'smooth',block:'center'})}
+function resetTk(){ET=null;$('#ft').reset();$('#tb span').textContent='أضف';$('#tc').hidden=true}
+$('#ec').onclick=resetEx;$('#tc').onclick=resetTk;
 /* ---- Server mode (when the Node.js API is running); otherwise guest mode with localStorage ---- */
 const rAll=()=>{rEx();rTk();tick()};
 async function api(m,p,b){const r=await fetch('/api'+p,{method:m,headers:{'Content-Type':'application/json',...(TK?{Authorization:'Bearer '+TK}:{})},body:b?JSON.stringify(b):undefined});
 const j=await r.json().catch(()=>({}));if(!r.ok){if(r.status==401&&TK)logout();throw new Error(j.error||'تعذر الاتصال بالخادم')}return j}
 async function pull(){const [E,T]=await Promise.all([api('GET','/exams'),api('GET','/tasks')]);
-S.exams=E.map(e=>({id:e.id,n:e.name,d:e.date,h:e.difficulty}));S.tasks=T.map(t=>({id:t.id,t:t.title,x:t.done}));rAll();rGr().catch(()=>{})}
-async function rGr(){const L=await api('GET','/groups'),out=[];
+S.exams=E.map(e=>({id:e.id,n:e.name,d:e.date,h:e.difficulty}));S.tasks=T.map(t=>({id:t.id,t:t.title,x:t.done,s:t.subject,u:t.due}));rAll();rGr().catch(()=>{})}
+async function rGr(){const L=await api('GET','/groups'),out=[],md=['🥇','🥈','🥉'];
 for(const g of L){const P=await api('GET','/groups/'+g.id+'/progress');
-out.push(`<div class="gg"><b>${esc(g.name)}</b> <button class="chip" data-code="${esc(g.code)}">رمز الدعوة: ${esc(g.code)}</button>${P.map(m=>`<div class="mem"><div class="av" style="background:var(--hl);color:#14213D">${esc([...m.name][0]||'؟')}</div><div class="bar"><i style="width:${m.percent}%"></i></div><b>${m.percent}%</b></div>`).join('')}</div>`)}
+out.push(`<div class="gg"><b>${esc(g.name)}</b> <button class="chip" data-code="${esc(g.code)}">رمز الدعوة: ${esc(g.code)}</button>${P.map((m,i)=>`<details class="mb"><summary class="mem"><div class="av" style="background:var(--hl);color:#14213D">${(m.percent>0&&md[i])||esc([...m.name][0]||'؟')}</div><div><b>${esc(m.name)}${m.me?' (أنت)':''}</b><div class="bar"><i style="width:${m.percent}%"></i></div></div><b>${m.percent}%</b></summary>${m.tasks.length?m.tasks.map(t=>`<div class="mt ${t.done?'done':''}"><span>${t.done?'✅':'⬜'}</span><span class="g">${esc(t.title)}${tmeta({s:t.subject,u:t.due,x:t.done})}</span></div>`).join(''):'<p class="note">ما أضاف مهام بعد.</p>'}</details>`).join('')}</div>`)}
 $('#gl').innerHTML=out.join('')||'<p class="note">أنشئ مجموعة، أو انضم برمز دعوة من صديقك.</p>'}
 const showAuth=()=>{$('#auth').hidden=false;$('#lo').hidden=true};
 const showApp=()=>{$('#auth').hidden=true;$('#lo').hidden=false;toast('أهلًا '+UN)};
