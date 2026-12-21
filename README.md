@@ -14,14 +14,28 @@ A web platform that helps students plan their studying: exam countdowns, tasks w
 - Light / dark mode, responsive, mobile-first, RTL (Arabic)
 
 ## Tech stack
-HTML, CSS, JavaScript (frontend) · Node.js + Express · SQLite (better-sqlite3) · JWT auth (bcryptjs)
+HTML, CSS, JavaScript (frontend) · Node.js + Express · PostgreSQL (pg) · JWT auth (bcryptjs)
 
 ## Run locally
+You need a PostgreSQL database (a free one from [Neon](https://neon.com) works well).
 ```bash
 npm install
-JWT_SECRET=your-secret npm start
+DATABASE_URL="postgresql://user:pass@host/db?sslmode=require" JWT_SECRET=your-secret npm start
 # open http://localhost:3000
 ```
+
+## Environment variables
+| Name | Description |
+|---|---|
+| DATABASE_URL | PostgreSQL connection string (required) |
+| JWT_SECRET | Long random text used to sign login tokens (required in production) |
+| PORT | Set automatically by most hosts |
+
+## Deploy (Render + Neon)
+1. Create a free Neon project and copy its connection string.
+2. On Render create a Web Service from this repo: Build `npm install`, Start `npm start`.
+3. Add `DATABASE_URL` and `JWT_SECRET` as environment variables.
+4. Every commit to GitHub redeploys automatically. Data lives in Neon, so it survives redeploys.
 
 ## Project structure
 ```
