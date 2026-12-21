@@ -22,6 +22,8 @@ async function init() {
     CREATE TABLE IF NOT EXISTS users(id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE NOT NULL, hash TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS exams(id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, name TEXT NOT NULL, date BIGINT NOT NULL, difficulty INTEGER DEFAULT 2);
     CREATE TABLE IF NOT EXISTS tasks(id SERIAL PRIMARY KEY, user_id INTEGER NOT NULL, title TEXT NOT NULL, done INTEGER DEFAULT 0);
+    ALTER TABLE tasks ADD COLUMN IF NOT EXISTS subject TEXT;
+    ALTER TABLE tasks ADD COLUMN IF NOT EXISTS due BIGINT;
     CREATE TABLE IF NOT EXISTS study_groups(id SERIAL PRIMARY KEY, name TEXT NOT NULL, code TEXT UNIQUE NOT NULL);
     CREATE TABLE IF NOT EXISTS members(group_id INTEGER NOT NULL, user_id INTEGER NOT NULL, PRIMARY KEY(group_id, user_id));
   `);
@@ -69,18 +71,25 @@ app.post('/api/login', h(async (req, res) => {
 }));
 
 // ---- Exams & tasks (same CRUD shape) ----
-function resource(route, table, cols) {
+function resource(route, table, cols, opt = []) {
+  const all = [...cols, ...opt];
+  const vals = (b) => all.map((c) => (b[c] === '' || b[c] === undefined ? null : b[c]));
+  const bad = (b) => cols.some((c) => b[c] === undefined || b[c] === null || b[c] === '');
   app.get(`/api/${route}`, auth, h(async (req, res) => {
     const r = await db(`SELECT * FROM ${table} WHERE user_id=$1 ORDER BY id`, [req.uid]);
     res.json(r.rows);
   }));
   app.post(`/api/${route}`, auth, h(async (req, res) => {
-    const v = cols.map((c) => req.body[c]);
-    if (v.some((x) => x === undefined || x === null || x === ''))
-      return res.status(400).json({ error: 'بيانات ناقصة' });
-    const ph = cols.map((_, i) => `$${i + 2}`).join(',');
-    const r = await db(`INSERT INTO ${table}(user_id,${cols.join(',')}) VALUES($1,${ph}) RETURNING id`, [req.uid, ...v]);
+    if (bad(req.body)) return res.status(400).json({ error: 'بيانات ناقصة' });
+    const ph = all.map((_, i) => `$${i + 2}`).join(',');
+    const r = await db(`INSERT INTO ${table}(user_id,${all.join(',')}) VALUES($1,${ph}) RETURNING id`, [req.uid, ...vals(req.body)]);
     res.json({ id: r.rows[0].id });
+  }));
+  app.put(`/api/${route}/:id`, auth, h(async (req, res) => {
+    if (bad(req.body)) return res.status(400).json({ error: 'بيانات ناقصة' });
+    const set = all.map((c, i) => `${c}=$${i + 1}`).join(',');
+    await db(`UPDATE ${table} SET ${set} WHERE id=$${all.length + 1} AND user_id=$${all.length + 2}`, [...vals(req.body), req.params.id, req.uid]);
+    res.json({ ok: true });
   }));
   app.delete(`/api/${route}/:id`, auth, h(async (req, res) => {
     await db(`DELETE FROM ${table} WHERE id=$1 AND user_id=$2`, [req.params.id, req.uid]);
@@ -88,7 +97,7 @@ function resource(route, table, cols) {
   }));
 }
 resource('exams', 'exams', ['name', 'date', 'difficulty']);
-resource('tasks', 'tasks', ['title']);
+resource('tasks', 'tasks', ['title'], ['subject', 'due']);
 app.patch('/api/tasks/:id/toggle', auth, h(async (req, res) => {
   await db('UPDATE tasks SET done=1-done WHERE id=$1 AND user_id=$2', [req.params.id, req.uid]);
   res.json({ ok: true });
@@ -120,11 +129,17 @@ app.post('/api/groups/join', auth, h(async (req, res) => {
 app.get('/api/groups/:id/progress', auth, h(async (req, res) => {
   const ok = await db('SELECT 1 FROM members WHERE group_id=$1 AND user_id=$2', [req.params.id, req.uid]);
   if (!ok.rows[0]) return res.status(403).json({ error: 'لست عضوًا في هذه المجموعة' });
-  const r = await db(`
-    SELECT u.name, COUNT(t.id)::int AS total, COALESCE(SUM(t.done),0)::int AS done
-    FROM members m JOIN users u ON u.id=m.user_id LEFT JOIN tasks t ON t.user_id=u.id
-    WHERE m.group_id=$1 GROUP BY u.id, u.name`, [req.params.id]);
-  res.json(r.rows.map((x) => ({ name: x.name, percent: x.total ? Math.round((x.done / x.total) * 100) : 0 })));
+  const m = await db('SELECT u.id, u.name FROM members m JOIN users u ON u.id=m.user_id WHERE m.group_id=$1', [req.params.id]);
+  const t = await db('SELECT user_id,title,done,subject,due FROM tasks WHERE user_id = ANY($1::int[]) ORDER BY id', [m.rows.map((x) => x.id)]);
+  res.json(m.rows.map((u) => {
+    const L = t.rows.filter((x) => x.user_id === u.id);
+    const done = L.filter((x) => x.done).length;
+    return {
+      name: u.name, me: u.id === req.uid, total: L.length, done,
+      percent: L.length ? Math.round((done / L.length) * 100) : 0,
+      tasks: L.map(({ title, done: d, subject, due }) => ({ title, done: d, subject, due })),
+    };
+  }).sort((a, b) => b.percent - a.percent || b.done - a.done));
 }));
 
 app.use((err, req, res, next) => {
